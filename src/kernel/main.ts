@@ -593,31 +593,6 @@ const gotTheLock = app.requestSingleInstanceLock()
     )
 
     ipcMain.on(
-      ElectronAPIEventKeys.DailyQuestsAutoRerollRun,
-      async (_, accounts: Array<AccountData>, customConfig?: any) => {
-        await MCPDailyQuests.autoRerollAll(accounts, customConfig)
-      },
-    )
-
-    ipcMain.on(
-      ElectronAPIEventKeys.DailyQuestsAutoRerollGetConfig,
-      async () => {
-        const config = await MCPDailyQuests.getAutoRerollConfig()
-        MainWindow.instance.webContents.send(
-          ElectronAPIEventKeys.DailyQuestsAutoRerollGetConfigNotification,
-          config,
-        )
-      },
-    )
-
-    ipcMain.on(
-      ElectronAPIEventKeys.DailyQuestsAutoRerollSaveConfig,
-      async (_, config: any) => {
-        await MCPDailyQuests.saveAutoRerollConfig(config)
-      },
-    )
-
-    ipcMain.on(
       ElectronAPIEventKeys.SetHombaseName,
       async (_, accounts: Array<AccountData>, homebaseName: string) => {
         await MCPHomebaseName.update(accounts, homebaseName)
@@ -1273,21 +1248,7 @@ const gotTheLock = app.requestSingleInstanceLock()
      * for the accounts selected in the Daily Quests page
      */
 
-    const runAutoDailyQuests = async () => {
-      await DailyQuestsAutomation.run()
-
-      const { settings } = await DataDirectory.getSettingsFile()
-
-      if (!settings.autoDailyQuests) {
-        return
-      }
-
-      const accounts = AccountsManager.getAccounts()
-
-      if (accounts.size > 0) {
-        await MCPDailyQuests.autoRerollAll([...accounts.values()])
-      }
-    }
+    const runAutoDailyQuests = () => DailyQuestsAutomation.run()
 
     Schedules.add({
       /**

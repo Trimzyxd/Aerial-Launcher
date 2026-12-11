@@ -2,17 +2,6 @@ import type { SelectOptionGroup } from '../../../components/ui/third-party/exten
 
 import { Cross2Icon, UpdateIcon } from '@radix-ui/react-icons'
 import { createRoute } from '@tanstack/react-router'
-import {
-  CheckSquare,
-  ChevronDown,
-  ChevronUp,
-  RefreshCw,
-  Save,
-  Search,
-  Sliders,
-  Square,
-} from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import dailyQuestsTotal from '../../../data/dailiy-quests.json'
@@ -38,17 +27,13 @@ import {
   CardHeader,
   CardTitle,
 } from '../../../components/ui/card'
-import { Input } from '../../../components/ui/input'
-import { Badge } from '../../../components/ui/badge'
 import { Switch } from '../../../components/ui/switch'
 import { InputTags } from '../../../components/ui/third-party/extended/input-tags'
 import { GoToTop } from '../../../components/go-to-top'
 
 import { parseResource } from '../../../lib/parsers/resources'
 import { cn, parseCustomDisplayName } from '../../../lib/utils'
-import { toast } from '../../../lib/notifications'
 
-import type { AutoRerollConfig } from '../../../types/daily-quests'
 import { useDailyQuestsData } from './-hooks'
 
 export const Route = createRoute({
@@ -158,7 +143,6 @@ function Content() {
     fetchButtonIsDisabled,
     isClaiming,
     isLoading,
-    isAutoRerolling,
     parsedSelectedAccounts,
     parsedSelectedTags,
     rerollIsDisabled,
@@ -170,133 +154,9 @@ function Content() {
     handleClaim,
     handleFetch,
     handleReroll,
-    handleAutoReroll,
     handleUpdateReplaceQuests,
     updateAutomation,
   } = useDailyQuestsData()
-
-  // Auto-Reroll Configuration State
-  const [showSettings, setShowSettings] = useState(false)
-  const [rerollLowVBucks, setRerollLowVBucks] = useState(true)
-  const [blacklistedIds, setBlacklistedIds] = useState<string[]>([
-    'daily_explorezones',
-    'daily_partyof50',
-    'daily_mission_specialist_anyhero_2',
-    'daily_huskextermination_anyhero',
-  ])
-  const [keywordInput, setKeywordInput] = useState('explore, play with others')
-  const [searchQuest, setSearchQuest] = useState('')
-
-  // Helper to persist auto-reroll settings to both localStorage and disk
-  const saveConfig = (
-    newBlacklist: string[],
-    newLowVBucks: boolean,
-    newKeywords: string,
-    showToast = false
-  ) => {
-    const config: AutoRerollConfig = {
-      enabled: true,
-      rerollLowVBucks: newLowVBucks,
-      blacklistedQuestIds: newBlacklist,
-      customKeywords: newKeywords
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-    }
-
-    try {
-      localStorage.setItem('aerial_auto_reroll_config', JSON.stringify(config))
-    } catch {}
-
-    window.electronAPI.saveAutoRerollConfig(config)
-    if (showToast) {
-      toast('Auto-reroll rules saved!')
-    }
-  }
-
-  // Load saved configuration on mount
-  useEffect(() => {
-    try {
-      const cached = localStorage.getItem('aerial_auto_reroll_config')
-      if (cached) {
-        const parsed = JSON.parse(cached)
-        if (Array.isArray(parsed.blacklistedQuestIds)) {
-          setBlacklistedIds(parsed.blacklistedQuestIds)
-        }
-        if (typeof parsed.rerollLowVBucks === 'boolean') {
-          setRerollLowVBucks(parsed.rerollLowVBucks)
-        }
-        if (Array.isArray(parsed.customKeywords)) {
-          setKeywordInput(parsed.customKeywords.join(', '))
-        }
-      }
-    } catch {}
-
-    window.electronAPI.getAutoRerollConfig()
-
-    const sub = window.electronAPI.notificationAutoRerollGetConfig(async (cfg) => {
-      if (cfg) {
-        if (Array.isArray(cfg.blacklistedQuestIds)) {
-          setBlacklistedIds(cfg.blacklistedQuestIds)
-        }
-        if (typeof cfg.rerollLowVBucks === 'boolean') {
-          setRerollLowVBucks(cfg.rerollLowVBucks)
-        }
-        if (Array.isArray(cfg.customKeywords)) {
-          setKeywordInput(cfg.customKeywords.join(', '))
-        }
-        try {
-          localStorage.setItem('aerial_auto_reroll_config', JSON.stringify(cfg))
-        } catch {}
-      }
-    })
-
-    return () => {
-      sub.removeListener()
-    }
-  }, [])
-
-  const allQuestsList = useMemo(() => {
-    return Object.keys(dailyQuestsTotal)
-  }, [])
-
-  const filteredQuestsList = useMemo(() => {
-    if (!searchQuest.trim()) return allQuestsList
-    const q = searchQuest.toLowerCase()
-    return allQuestsList.filter(
-      (id) =>
-        id.toLowerCase().includes(q) ||
-        (t(`daily-quests.quests.${id}`) || '').toLowerCase().includes(q)
-    )
-  }, [allQuestsList, searchQuest, t])
-
-  const toggleQuest = (id: string) => {
-    setBlacklistedIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-      saveConfig(next, rerollLowVBucks, keywordInput)
-      return next
-    })
-  }
-
-  const applyPresetTedious = () => {
-    const nextIds = [
-      'daily_explorezones',
-      'daily_partyof50',
-      'daily_mission_specialist_anyhero_2',
-      'daily_huskextermination_anyhero',
-      'daily_mission_specialist_anyhero_1',
-    ]
-    const nextKeywords = 'explore, play with others'
-    setBlacklistedIds(nextIds)
-    setKeywordInput(nextKeywords)
-    setRerollLowVBucks(true)
-    saveConfig(nextIds, true, nextKeywords, true)
-  }
-
-  const handleClearAll = () => {
-    setBlacklistedIds([])
-    saveConfig([], rerollLowVBucks, keywordInput, true)
-  }
 
   const questOption = (questKey: string) => ({
     label: t(`daily-quests.quests.${questKey}`),
@@ -346,9 +206,9 @@ function Content() {
                     onUpdateTags={dailyQuestsUpdateTags}
                   />
                 </CardContent>
-                <CardFooter className="flex flex-col sm:flex-row gap-3">
+                <CardFooter>
                   <Button
-                    className="w-full sm:w-1/2"
+                    className="w-full"
                     onClick={handleFetch}
                     disabled={fetchButtonIsDisabled}
                     id="load-dailies-button"
@@ -358,32 +218,6 @@ function Content() {
                     ) : (
                       t('daily-quests.form.submit-button')
                     )}
-                  </Button>
-
-                  <Button
-                    variant="secondary"
-                    className="w-full sm:w-1/2 flex items-center justify-center gap-2"
-                    onClick={() => {
-                      saveConfig(blacklistedIds, rerollLowVBucks, keywordInput)
-                      const customConfig: AutoRerollConfig = {
-                        enabled: true,
-                        rerollLowVBucks,
-                        blacklistedQuestIds: blacklistedIds,
-                        customKeywords: keywordInput
-                          .split(',')
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      }
-                      handleAutoReroll(customConfig)
-                    }}
-                    disabled={fetchButtonIsDisabled || isAutoRerolling}
-                  >
-                    {isAutoRerolling ? (
-                      <UpdateIcon className="animate-spin" />
-                    ) : (
-                      <RefreshCw className="size-4" />
-                    )}
-                    Auto-Reroll Blacklisted ({blacklistedIds.length})
                   </Button>
                 </CardFooter>
               </Card>
@@ -483,145 +317,6 @@ function Content() {
                   </p>
                 </CardContent>
               </Card>
-
-              {/* Auto-Reroll Rules Card */}
-            <Card className="w-full">
-              <CardHeader
-                className="py-3 px-4 cursor-pointer hover:bg-muted/30 transition-colors flex flex-row items-center justify-between"
-                onClick={() => setShowSettings(!showSettings)}
-              >
-                <div className="flex items-center gap-2">
-                  <Sliders className="size-4 text-primary" />
-                  <CardTitle className="text-sm font-semibold">
-                    Auto-Reroll Rules & Blacklist
-                  </CardTitle>
-                  <Badge variant="outline" className="text-[10px]">
-                    {blacklistedIds.length} quests blacklisted
-                  </Badge>
-                </div>
-
-                <Button variant="ghost" size="icon" className="size-7">
-                  {showSettings ? (
-                    <ChevronUp className="size-4" />
-                  ) : (
-                    <ChevronDown className="size-4" />
-                  )}
-                </Button>
-              </CardHeader>
-
-              {showSettings && (
-                <CardContent className="pt-4 border-t space-y-4">
-                  {/* Presets and Low V-Bucks */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b">
-                    <label className="flex items-center gap-2 text-xs cursor-pointer font-medium">
-                      <input
-                        type="checkbox"
-                        checked={rerollLowVBucks}
-                        onChange={(e) => {
-                          const val = e.target.checked
-                          setRerollLowVBucks(val)
-                          saveConfig(blacklistedIds, val, keywordInput)
-                        }}
-                        className="rounded"
-                      />
-                      <span>Always reroll low V-Bucks quests (50 VB quests)</span>
-                    </label>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs"
-                        onClick={applyPresetTedious}
-                      >
-                        Reset to Tedious Quests Preset
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs text-muted-foreground"
-                        onClick={handleClearAll}
-                      >
-                        Clear All
-                      </Button>
-                      <Button
-                        size="sm"
-                        className="h-7 text-xs font-semibold flex items-center gap-1.5 bg-primary"
-                        onClick={() => saveConfig(blacklistedIds, rerollLowVBucks, keywordInput, true)}
-                      >
-                        <Save className="size-3.5" />
-                        Save Rules
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* Custom Keyword Filters */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold">
-                      Custom Keywords (comma separated)
-                    </label>
-                    <Input
-                      placeholder="e.g. explore, play with others"
-                      value={keywordInput}
-                      onChange={(e) => setKeywordInput(e.target.value)}
-                      onBlur={() => saveConfig(blacklistedIds, rerollLowVBucks, keywordInput)}
-                      className="h-8 text-xs"
-                    />
-                    <p className="text-[11px] text-muted-foreground">
-                      Any daily quest matching these keywords will be automatically rerolled.
-                    </p>
-                  </div>
-
-                  {/* Quest Checklist */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold">
-                        Select Specific Daily Quests to Auto-Reroll
-                      </label>
-                      <div className="relative w-48">
-                        <Search className="absolute left-2 top-2 size-3 text-muted-foreground" />
-                        <Input
-                          placeholder="Search daily quests..."
-                          value={searchQuest}
-                          onChange={(e) => setSearchQuest(e.target.value)}
-                          className="h-7 pl-6 text-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="max-h-56 overflow-y-auto border rounded-md p-2 divide-y text-xs">
-                      {filteredQuestsList.map((questId) => {
-                        const isChecked = blacklistedIds.includes(questId)
-                        const questTitle =
-                          t(`daily-quests.quests.${questId}`) || questId
-
-                        return (
-                          <div
-                            key={questId}
-                            onClick={() => toggleQuest(questId)}
-                            className="flex items-center justify-between py-1.5 px-2 hover:bg-muted/50 cursor-pointer rounded transition-colors"
-                          >
-                            <span className="font-medium truncate mr-2">
-                              {questTitle}
-                            </span>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <span className="text-[10px] text-muted-foreground font-mono">
-                                {questId}
-                              </span>
-                              {isChecked ? (
-                                <CheckSquare className="size-4 text-destructive" />
-                              ) : (
-                                <Square className="size-4 text-muted-foreground" />
-                              )}
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </CardContent>
-              )}
-            </Card>
             </div>
 
             <Card className="w-full">

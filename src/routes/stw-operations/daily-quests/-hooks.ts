@@ -1,6 +1,4 @@
 import type {
-  AutoRerollConfig,
-  AutoRerollSummaryResult,
   DailyQuestsAccountData,
   DailyQuestsAutomationConfig,
 } from '../../../types/daily-quests'
@@ -24,7 +22,6 @@ export function useDailyQuestsData() {
   const { t } = useTranslation(['stw-operations', 'general'])
 
   const [isLoading, setIsLoading] = useState(false)
-  const [isAutoRerolling, setIsAutoRerolling] = useState(false)
   const [isClaiming, setIsClaiming] = useState(false)
   const [automation, setAutomation] =
     useState<DailyQuestsAutomationConfig | null>(null)
@@ -141,28 +138,6 @@ export function useDailyQuestsData() {
   }, [])
 
   useEffect(() => {
-    const listener = window.electronAPI.notificationAutoRerollDailyQuests(
-      async (summary: AutoRerollSummaryResult) => {
-        setIsAutoRerolling(false)
-        if (summary.totalRerolled > 0) {
-          toast(`Auto-rerolled ${summary.totalRerolled} blacklisted quests across your accounts!`)
-          // Reload the list
-          const selectedAccounts = getAccounts()
-          if (selectedAccounts.length > 0) {
-            window.electronAPI.requestDailyQuests(selectedAccounts)
-          }
-        } else {
-          toast('No blacklisted daily quests found on selected accounts.')
-        }
-      }
-    )
-
-    return () => {
-      listener.removeListener()
-    }
-  }, [getAccounts])
-
-  useEffect(() => {
     const listener = window.electronAPI.notificationDailyQuestReroll(
       async (response) => {
         setRerollingQuest(null)
@@ -275,21 +250,6 @@ export function useDailyQuestsData() {
     window.electronAPI.rerollDailyQuest(account, questId)
   }
 
-  const handleAutoReroll = (customConfig?: AutoRerollConfig) => {
-    const selectedAccounts = getAccounts()
-    if (selectedAccounts.length <= 0) {
-      toast(
-        t('form.accounts.no-linked', {
-          ns: 'general',
-        })
-      )
-      return
-    }
-
-    setIsAutoRerolling(true)
-    window.electronAPI.runAutoRerollDailyQuests(selectedAccounts, customConfig)
-  }
-
   return {
     accounts,
     accountList,
@@ -299,7 +259,6 @@ export function useDailyQuestsData() {
     fetchButtonIsDisabled,
     isClaiming,
     isLoading,
-    isAutoRerolling,
     parsedSelectedAccounts,
     parsedSelectedTags,
     rerollIsDisabled,
@@ -311,7 +270,6 @@ export function useDailyQuestsData() {
     handleClaim,
     handleFetch,
     handleReroll,
-    handleAutoReroll,
     handleUpdateReplaceQuests,
     updateAutomation,
   }

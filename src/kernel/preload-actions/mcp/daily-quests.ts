@@ -1,8 +1,6 @@
 import type { IpcRendererEvent } from 'electron'
 import type { AccountData } from '../../../types/accounts'
 import type {
-  AutoRerollConfig,
-  AutoRerollSummaryResult,
   DailyQuestRerollResponse,
   DailyQuestsAccountData,
   DailyQuestsAutomationConfig,
@@ -65,71 +63,6 @@ export function notificationDailyQuestReroll(
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.DailyQuestRerollNotification,
-        customCallback
-      ),
-  }
-}
-
-export function runAutoRerollDailyQuests(
-  accounts: Array<AccountData>,
-  customConfig?: AutoRerollConfig
-) {
-  ipcRenderer.send(
-    ElectronAPIEventKeys.DailyQuestsAutoRerollRun,
-    accounts,
-    customConfig
-  )
-}
-
-export function getAutoRerollConfig() {
-  ipcRenderer.send(ElectronAPIEventKeys.DailyQuestsAutoRerollGetConfig)
-}
-
-export function saveAutoRerollConfig(config: AutoRerollConfig) {
-  ipcRenderer.send(ElectronAPIEventKeys.DailyQuestsAutoRerollSaveConfig, config)
-}
-
-export function notificationAutoRerollGetConfig(
-  callback: (config: AutoRerollConfig) => Promise<void> | void
-) {
-  const customCallback = (
-    _: IpcRendererEvent,
-    value: AutoRerollConfig
-  ) => {
-    Promise.resolve(callback(value)).catch(() => {})
-  }
-  const rendererInstance = ipcRenderer.on(
-    ElectronAPIEventKeys.DailyQuestsAutoRerollGetConfigNotification,
-    customCallback
-  )
-
-  return {
-    removeListener: () =>
-      rendererInstance.removeListener(
-        ElectronAPIEventKeys.DailyQuestsAutoRerollGetConfigNotification,
-        customCallback
-      ),
-  }
-}
-
-export function notificationAutoRerollDailyQuests(
-  callback: (value: AutoRerollSummaryResult) => Promise<void>
-) {
-  const customCallback = (
-    _: IpcRendererEvent,
-    value: AutoRerollSummaryResult
-  ) => {
-    callback(value).catch(() => {})
-  }
-  const rendererInstance = ipcRenderer.on(
-    ElectronAPIEventKeys.DailyQuestsAutoRerollNotification,
-    customCallback
-  )
-
-  return {
-    removeListener: () =>
-      rendererInstance.removeListener(
-        ElectronAPIEventKeys.DailyQuestsAutoRerollNotification,
         customCallback
       ),
   }
