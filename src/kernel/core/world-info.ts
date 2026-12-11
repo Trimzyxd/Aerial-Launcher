@@ -355,8 +355,18 @@ export class WorldInfoManager {
    * device auth doesn't leave the home tab empty
    */
   private static readonly maxAccountAttempts = 3
+  private static lastValidWorldInfo: unknown = null
+  private static proxyActive = false
 
-  private static async request() {
+  public static setProxyActive(active: boolean) {
+    WorldInfoManager.proxyActive = active
+  }
+
+  public static async request() {
+    if (WorldInfoManager.proxyActive && WorldInfoManager.lastValidWorldInfo) {
+      return WorldInfoManager.lastValidWorldInfo
+    }
+
     // 1. Primary: Fetch alerts information directly from https://stw.news/
     try {
       const stwNewsData = await getWorldInfoDataFromStwNews()
@@ -366,6 +376,7 @@ export class WorldInfoManager {
         stwNewsData.missions?.length > 0 &&
         stwNewsData.theaters?.length > 0
       ) {
+        WorldInfoManager.lastValidWorldInfo = stwNewsData
         return stwNewsData
       }
     } catch {
@@ -389,6 +400,7 @@ export class WorldInfoManager {
         const data = await WorldInfoManager.fetchWorldInfo(accessToken)
 
         if (data) {
+          WorldInfoManager.lastValidWorldInfo = data
           return data
         }
       } catch (error) {
@@ -411,6 +423,7 @@ export class WorldInfoManager {
         )
 
         if (data) {
+          WorldInfoManager.lastValidWorldInfo = data
           return data
         }
       }
@@ -419,6 +432,10 @@ export class WorldInfoManager {
         '[WorldInfo] Request failed using client credentials:',
         WorldInfoManager.describeError(error),
       )
+    }
+
+    if (WorldInfoManager.lastValidWorldInfo) {
+      return WorldInfoManager.lastValidWorldInfo
     }
 
     return defaultWorldInfo
@@ -440,10 +457,6 @@ export class WorldInfoManager {
     return worldInfoResponse.data
   }
 
-  /**
-   * The renderer asks for world info on mount, which can happen before it
-   * asked the main process to load accounts, so read the file if needed
-   */
   private static async getAccountsForRequest(): Promise<Array<AccountData>> {
     const loaded = [...AccountsManager.getAccounts().values()]
 

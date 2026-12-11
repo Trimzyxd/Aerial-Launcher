@@ -1,5 +1,6 @@
 import type {
-  FetchFriendResponse,
+  EpicFriend,
+  FriendsSummary,
   FriendsSummaryResponse,
 } from '../../types/services/friends'
 
@@ -14,17 +15,17 @@ export function getFriend({
   accountId: string
   friendId: string
 }) {
-  return friendsService.get<FetchFriendResponse>(
+  return friendsService.get<EpicFriend>(
     `/${accountId}/friends/${friendId}`,
     {
       headers: {
         Authorization: `bearer ${accessToken}`,
       },
-    },
+    }
   )
 }
 
-export function getFriendsSummary({
+export function getFriendsSummaryNoConversations({
   accessToken,
   accountId,
 }: {
@@ -57,8 +58,42 @@ export function addFriend({
       headers: {
         Authorization: `bearer ${accessToken}`,
       },
-    },
+    }
   )
+}
+
+export function blockFriend({
+  accessToken,
+  accountId,
+  friendId,
+}: {
+  accessToken: string
+  accountId: string
+  friendId: string
+}) {
+  return friendsService.post(
+    `/${accountId}/blocklist/${friendId}`,
+    {},
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+    }
+  )
+}
+
+export function getFriendsSummary({
+  accessToken,
+  accountId,
+}: {
+  accessToken: string
+  accountId: string
+}) {
+  return friendsService.get<FriendsSummary>(`/${accountId}/summary`, {
+    headers: {
+      Authorization: `bearer ${accessToken}`,
+    },
+  })
 }
 
 export function removeFriend({

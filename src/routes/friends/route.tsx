@@ -104,7 +104,7 @@ export function FriendsRouteComponent() {
 
   // Setup IPC notification listeners
   useEffect(() => {
-    const subSummary = window.electronAPI.notificationFriendsSummary(async (data) => {
+    const subSummary = window.electronAPI.notificationCustomFriendsSummary(async (data) => {
       if (data.accountId === currentAccount?.accountId) {
         setSummary(data)
         setLoadingSummary(false)
