@@ -182,24 +182,6 @@ export enum ElectronAPIEventKeys {
   PartyOpenInviteTagsFile = 'party:invite-tags:open-file',
 
   /**
-   * Friends Management
-   */
-  FriendsGetSummary = 'friends:get:summary',
-  FriendsGetSummaryNotification = 'friends:get:summary:notification',
-  FriendsAcceptRequest = 'friends:request:accept',
-  FriendsAcceptRequestNotification = 'friends:request:accept:notification',
-  FriendsRejectRequest = 'friends:request:reject',
-  FriendsRejectRequestNotification = 'friends:request:reject:notification',
-  FriendsSendRequest = 'friends:request:send',
-  FriendsSendRequestNotification = 'friends:request:send:notification',
-  FriendsRemove = 'friends:custom:remove',
-  FriendsRemoveNotification = 'friends:custom:remove:notification',
-  FriendsBulkAccept = 'friends:bulk:accept',
-  FriendsBulkAcceptNotification = 'friends:bulk:accept:notification',
-  FriendsBulkSend = 'friends:bulk:send',
-  FriendsBulkSendNotification = 'friends:bulk:send:notification',
-
-  /**
    * Item Shop & Gifting
    */
   ItemShopGetCatalog = 'item-shop:get:catalog',

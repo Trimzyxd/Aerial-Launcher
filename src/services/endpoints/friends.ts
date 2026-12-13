@@ -1,7 +1,6 @@
 import type {
   EpicFriend,
   FriendsSummary,
-  FriendsSummaryResponse,
 } from '../../types/services/friends'
 
 import { friendsService } from '../config/friends'
@@ -22,23 +21,6 @@ export function getFriend({
         Authorization: `bearer ${accessToken}`,
       },
     }
-  )
-}
-
-export function getFriendsSummaryNoConversations({
-  accessToken,
-  accountId,
-}: {
-  accessToken: string
-  accountId: string
-}) {
-  return friendsService.get<FriendsSummaryResponse>(
-    `/${accountId}/summary?includeConversations=false`,
-    {
-      headers: {
-        Authorization: `bearer ${accessToken}`,
-      },
-    },
   )
 }
 
@@ -106,6 +88,22 @@ export function removeFriend({
   friendId: string
 }) {
   return friendsService.delete(`/${accountId}/friends/${friendId}`, {
+    headers: {
+      Authorization: `bearer ${accessToken}`,
+    },
+  })
+}
+
+export function unblockFriend({
+  accessToken,
+  accountId,
+  friendId,
+}: {
+  accessToken: string
+  accountId: string
+  friendId: string
+}) {
+  return friendsService.delete(`/${accountId}/blocklist/${friendId}`, {
     headers: {
       Authorization: `bearer ${accessToken}`,
     },

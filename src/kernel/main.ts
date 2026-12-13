@@ -7,6 +7,8 @@ import type {
   FriendBlock,
   FriendIncoming,
   FriendOutgoing,
+  FriendsBulkAction,
+  PlayerAction,
 } from '../types/services/friends'
 import type {
   AccountBasicInfo,
@@ -54,7 +56,11 @@ import { ClaimRewards } from './core/claim-rewards'
 import { CustomProcess } from './core/custom-process'
 import { DevicesAuthManager } from './core/devices-auth'
 import { EULATracking } from './core/eula-tracking'
-import { FriendsCore, FriendsManagement } from './core/friends'
+import { FriendsManagement } from './core/friends'
+import { DeviceAuthCheck } from './core/device-auth-check'
+import { VBucksGrind } from './core/vbucks-grind'
+import { KeyboardBindings } from './core/keyboard-bindings'
+import { ExplorerProfiles, type BrowserId } from './core/explorer-profiles'
 import { FortniteLauncher } from './core/launcher'
 import { GamesLauncher } from './core/games-launcher'
 import {
@@ -103,6 +109,109 @@ import {
   type BuyOfferPayload,
   type LlamaOpenSettings,
 } from './core/stw-shop'
+
+ipcMain.handle('keyboard-bindings:get', () => KeyboardBindings.load())
+ipcMain.handle('keyboard-bindings:save', (_, config) =>
+  KeyboardBindings.save(config),
+)
+ipcMain.handle('keyboard-bindings:pause', (_, paused: boolean) => {
+  KeyboardBindings.setPaused(Boolean(paused))
+})
+ipcMain.handle('keyboard-bindings:test', async (_, id: string) => {
+  await KeyboardBindings.fire(`${id}`)
+
+  return KeyboardBindings.getState()
+})
+
+ipcMain.handle(
+  'vbucks-grind:check',
+  async (_, accountIds: Array<string>) => {
+    if (!Array.isArray(accountIds)) {
+      return []
+    }
+
+    return VBucksGrind.check(
+      accountIds.filter((item) => typeof item === 'string'),
+    )
+  },
+)
+
+ipcMain.handle('accounts:check-device-auth', async () => {
+  return DeviceAuthCheck.checkAll()
+})
+
+ipcMain.handle('explorer-profiles:list', async () => {
+  return ExplorerProfiles.list()
+})
+
+ipcMain.handle(
+  'explorer-profiles:save-config',
+  async (
+    _event,
+    patch: Parameters<typeof ExplorerProfiles.saveConfig>[0],
+  ) => {
+    return ExplorerProfiles.saveConfig(patch)
+  },
+)
+
+ipcMain.handle(
+  'explorer-profiles:create',
+  async (_event, name: string, browser: BrowserId) => {
+    return ExplorerProfiles.createAerialProfile(name, browser)
+  },
+)
+
+ipcMain.handle('explorer-profiles:delete', async (_event, id: string) => {
+  return ExplorerProfiles.deleteAerialProfile(id)
+})
+
+ipcMain.handle(
+  'explorer-profiles:open',
+  async (_event, keys: Array<string>) => {
+    return ExplorerProfiles.open(Array.isArray(keys) ? keys : [])
+  },
+)
+
+ipcMain.handle(
+  'friends:player:lookup',
+  async (_event, account: AccountData, query: string) => {
+    return FriendsManagement.lookupPlayer(account, query)
+  },
+)
+
+ipcMain.handle(
+  'friends:player:action',
+  async (
+    _event,
+    account: AccountData,
+    friendId: string,
+    action: PlayerAction,
+  ) => {
+    return FriendsManagement.playerAction(account, friendId, action)
+  },
+)
+
+ipcMain.handle(
+  'friends:bulk-action',
+  async (_event, account: AccountData, action: FriendsBulkAction) => {
+    if (
+      action !== 'remove-friends' &&
+      action !== 'cancel-outgoing' &&
+      action !== 'unblock-all'
+    ) {
+      return { total: 0, succeeded: 0, failed: 0, error: 'Unknown action.' }
+    }
+
+    return FriendsManagement.bulkAction(account, action)
+  },
+)
+
+ipcMain.handle(
+  'friends:incoming:respond',
+  async (_event, account: AccountData, action: 'accept' | 'decline') => {
+    return FriendsManagement.respondToIncoming(account, action)
+  },
+)
 
 ipcMain.handle('stw-shop:get-data', async (_event, accountId?: string) => {
   return StwShop.getData(accountId)
@@ -349,6 +458,9 @@ const gotTheLock = app.requestSingleInstanceLock()
 
       // Persistent solo-kick helper: ready as soon as accounts are known
       HelperManager.start().catch(() => {})
+
+      // Global keyboard shortcuts (Advanced Mode > Keyboard Binding)
+      KeyboardBindings.load()
     })
 
     ipcMain.on(ElectronAPIEventKeys.RequestSettings, async () => {
@@ -751,59 +863,6 @@ const gotTheLock = app.requestSingleInstanceLock()
     ipcMain.on(ElectronAPIEventKeys.PartyOpenInviteTagsFile, async () => {
       await Party.openInviteTagsFile()
     })
-
-    /**
-     * Friends Management
-     */
-
-    ipcMain.on(
-      ElectronAPIEventKeys.FriendsGetSummary,
-      async (_, account: AccountData) => {
-        await FriendsCore.getSummary(account)
-      },
-    )
-
-    ipcMain.on(
-      ElectronAPIEventKeys.FriendsAcceptRequest,
-      async (_, account: AccountData, friendId: string) => {
-        await FriendsCore.acceptRequest(account, friendId)
-      },
-    )
-
-    ipcMain.on(
-      ElectronAPIEventKeys.FriendsRejectRequest,
-      async (_, account: AccountData, friendId: string) => {
-        await FriendsCore.rejectRequest(account, friendId)
-      },
-    )
-
-    ipcMain.on(
-      ElectronAPIEventKeys.FriendsSendRequest,
-      async (_, account: AccountData, displayNameOrId: string) => {
-        await FriendsCore.sendRequest(account, displayNameOrId)
-      },
-    )
-
-    ipcMain.on(
-      ElectronAPIEventKeys.FriendsRemove,
-      async (_, account: AccountData, friendId: string) => {
-        await FriendsCore.removeFriend(account, friendId)
-      },
-    )
-
-    ipcMain.on(
-      ElectronAPIEventKeys.FriendsBulkAccept,
-      async (_, accounts: AccountDataList) => {
-        await FriendsCore.bulkAccept(accounts)
-      },
-    )
-
-    ipcMain.on(
-      ElectronAPIEventKeys.FriendsBulkSend,
-      async (_, accounts: AccountDataList, displayNameOrId: string) => {
-        await FriendsCore.bulkSend(accounts, displayNameOrId)
-      },
-    )
 
     /**
      * Item Shop & Gifting
@@ -1276,6 +1335,7 @@ const gotTheLock = app.requestSingleInstanceLock()
   
   app.on('before-quit', () => {
     void CustomStatus.stopAll()
+    KeyboardBindings.unregisterAll()
   })
 
   app.on('activate', async () => {
